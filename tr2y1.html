@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customizable Image Gallery</title>
+    <style>
+        /* Base Styles: */
+        html {
+            margin: 0;
+            padding: 0;
+            background-color: #121212; 
+            /* UPDATED DEFAULT COLORS: Primary: #3D3D3D | Secondary/Neon: #004F47 */
+            --neon-color: #004F47;  
+            --accent-color: #004F47;
+            --primary-color: #3D3D3D; 
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #e0e0e0;
+            overflow-y: scroll; 
+            overflow-x: hidden; 
+            display: flex;
+            flex-direction: column; 
+            align-items: center; 
+            min-height: 100vh; 
+        }
+        
+        /* --- DYNAMIC BACKGROUND CIRCLE STYLES --- */
+        #color-circle {
+            position: fixed; 
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); 
+            width: 700px; 
+            height: 700px; 
+            border-radius: 50%; 
+            background: transparent;
+            z-index: -1; 
+        }
+        
+        /* Header - PRIMARY COLOR LINKED */
+        header {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            height: 40px;
+            background-color: var(--primary-color); 
+            color: #fff;
+            text-align: center;
+            padding: 5px; 
+            box-shadow: 0 0 30px 5px var(--primary-color); 
+            z-index: 1000;
+            margin: 0;
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            padding-left: 20px;
+            padding-right: 20px;
+            box-sizing: border-box; 
+            transition: box-shadow 0.3s, background-color 0.3s;
+        }
+
+        /* Control widgets and layout styles retained for brevity */
+        .control-widgets { display: flex; align-items: center; gap: 10px; }
+        header h1 { font-size: 1.5em; margin: 0; padding: 0; min-width: 100px; text-align: left; }
+        #color-picker, #neon-picker { -webkit-appearance: none; appearance: none; width: 30px; height: 30px; border: 2px solid #000; border-radius: 4px; background-color: #121212; cursor: pointer; padding: 0; box-sizing: border-box; box-shadow: none !important; transition: border-color 0.3s; }
+        #layout-toggle, #intensity-button { background: #000; color: var(--primary-color); border: 1px solid var(--primary-color); cursor: pointer; border-radius: 4px; box-shadow: none !important; transition: color 0.3s, border-color 0.3s, opacity 0.5s; width: 35px; height: 30px; padding: 0; display: flex; justify-content: center; align-items: center; font-size: 18px; font-weight: bold; line-height: 1; }
+        .intensity-popup { position: fixed; top: 55px; right: 20px; width: 40px; height: 180px; background: rgba(0, 0, 0, 0.85); border: 2px solid var(--primary-color); border-radius: 8px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1001; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; box-shadow: 0 0 15px var(--primary-color); box-sizing: border-box; }
+        .intensity-popup.active { opacity: 1; visibility: visible; }
+        #intensity-slider { -webkit-appearance: none; appearance: none; width: 140px; height: 10px; background: transparent; transform: rotate(270deg); margin: 0; cursor: pointer; }
+        #intensity-slider::-webkit-slider-runnable-track { background: #555; border-radius: 5px; height: 10px; }
+        #intensity-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: var(--primary-color); border-radius: 50%; cursor: grab; box-shadow: none; margin-top: -5px; }
+        .container { max-width: 1200px; width: calc(100% - 40px); margin: 20px 0; padding: 20px; background-color: transparent; border-radius: 8px; box-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; box-sizing: border-box; flex-grow: 1; }
+        .note { position: relative; overflow: hidden; height: 200px; cursor: pointer; border: 2px solid var(--accent-color); border-radius: 8px; box-shadow: 0 0 15px 3px var(--accent-color); transition: box-shadow 0.3s ease, height 0.3s ease, border-color 0.3s, flex 0.3s; display: flex; justify-content: center; align-items: center; background-color: #000; }
+        .container.layout-3 .note { flex: 1 1 calc(33.33% - 14px); }
+        .container.layout-4 .note { flex: 1 1 calc(25% - 15px); }
+        .container.layout-2 .note { flex: 1 1 calc(50% - 10px); }
+        .container.layout-1 .note { flex: 1 1 100%; }
+        .note:hover { box-shadow: 0 0 30px 5px var(--accent-color); }
+        .note[data-expanded="true"] { z-index: 5; height: auto !important; }
+        ::-webkit-scrollbar { width: 10px; background-color: #1c1c1c; }
+        ::-webkit-scrollbar-thumb { background-color: var(--primary-color); border-radius: 10px; transition: background-color 0.3s, box-shadow 0.3s; box-shadow: 0 0 5px var(--primary-color); }
+        .door-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.9); display: flex; justify-content: center; align-items: center; z-index: 9999; transition: opacity 1s ease-in-out; opacity: 1; display: flex; }
+        .door { position: relative; width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+        .door-half { position: absolute; width: 100%; height: 50%; background: linear-gradient(135deg, #000000, #111111); border: 5px solid; border-color: var(--neon-color) var(--accent-color); box-shadow: 0 0 20px var(--neon-color); transition: transform 0.5s ease-out, border-color 0.3s, box-shadow 0.3s; }
+        .door-top { top: 0; border-bottom-width: 0; }
+        .door-bottom { bottom: 0; border-top-width: 0; }
+        #door-overlay.open .door-top { transform: translateY(-100%); }
+        #door-overlay.open .door-bottom { transform: translateY(100%); }
+        
+        /* SIGN-UP PAGE STYLES */
+        #signup-page {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid var(--accent-color);
+            border-radius: 8px;
+            box-shadow: 0 0 30px var(--accent-color);
+            text-align: center;
+            z-index: 10000; 
+            display: block; 
+        }
+
+        #signup-page h2 { color: var(--neon-color); margin-top: 0; text-shadow: 0 0 10px var(--neon-color); }
+        #signup-form input { width: 90%; padding: 10px; margin-bottom: 15px; border: 1px solid var(--primary-color); border-radius: 4px; background-color: #1c1c1c; color: #e0e0e0; box-sizing: border-box; font-size: 1em; }
+        #signup-form button { width: 90%; padding: 10px; background-color: var(--primary-color); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 1em; transition: background-color 0.3s, box-shadow 0.3s; }
+        #signup-form button:hover { background-color: var(--accent-color); box-shadow: 0 0 10px var(--accent-color); }
+        
+        /* FOOTER STYLES */
+        footer { position: relative; width: 100%; height: 50vh; background-color: #0A0A0A; color: #121212; padding-top: 50px; margin-top: 0; box-shadow: inset 0 10px 40px rgba(0, 0, 0, 0.9), 0 -10px 40px var(--neon-color)40; background-image: linear-gradient(to top, #000000 10%, #101010 10%, #0A0A0A); align-self: stretch; box-sizing: border-box; transition: box-shadow 0.3s; }
+        @media only screen and (max-width: 600px) { .container { padding: 10px; gap: 10px; width: calc(100% - 20px); } .note { flex: 1 1 100%; min-width: unset; height: 150px; } footer { height: 30vh; } }
+    </style>
+</head>
+<body>
+
+<div id="color-circle"></div>
+<header>
+    <h1></h1> 
+    <div class="control-widgets">
+        <input type="color" id="color-picker" value="#3D3D3D" title="Primary Color">
+        <input type="color" id="neon-picker" value="#004F47" title="Neon Accent Color">
+        <button id="intensity-button" title="Glow Intensity">⚡</button>
+        <button id="layout-toggle">&#9638;</button>
+    </div>
+</header>
+
+<div id="intensity-popup" class="intensity-popup">
+    <input type="range" id="intensity-slider" min="1" max="10" value="5" step="1">
+</div>
+
+<div class="container layout-4">
+    <div class="note" onclick="toggleImage(this)"><img src="https://images.pexels.com/photos/4587994/pexels-photo-4587994.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Image 1"></div>
+    <div class="note" onclick="toggleImage(this)"><img src="https://images.pexels.com/photos/617278/pexels-photo-617278.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Image 2"></div>
+    <div class="note" onclick="toggleImage(this)"><img src="https://images.pexels.com/photos/269851/pexels-photo-269851.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Image 3"></div>
+    <div class="note" onclick="toggleImage(this)"><img src="https://images.pexels.com/photos/414029/pexels-photo-414029.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Image 4"></div>
+    <div class="note" onclick="toggleImage(this)"><img src="https://images.pexels.com/photos/1563820/pexels-photo-1563820.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Image 5"></div>
+    <div class="note" onclick="toggleImage(this)"><img src="https://images.pexels.com/photos/546819/pexels-photo-546819.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Image 6"></div>
+    <div class="note" onclick="toggleImage(this)"><img src="https://images.pexels.com/photos/414029/pexels-photo-414029.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Image 7"></div>
+    <div class="note" onclick="toggleImage(this)"><img src="https://images.pexels.com/photos/269851/pexels-photo-269851.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Image 8"></div>
+</div>
+
+<div class="door-overlay" id="door-overlay">
+    <div class="door">
+        <div class="door-half door-top"></div>
+        <div class="door-half door-bottom"></div>
+    </div>
+</div>
+
+<div id="signup-page">
+    <h2>Access Required</h2>
+    <form id="signup-form" autocomplete="on">
+        <input type="email" id="signup-email" placeholder="Email or Username" required autocomplete="username">
+        <input type="password" id="signup-password" placeholder="Password" required autocomplete="new-password">
+        <button type="submit">Unlock Gallery</button>
+    </form>
+</div>
+
+<footer></footer>
+
+<script>
+    const root = document.documentElement;
+    const header = document.querySelector('header');
+    const colorPicker = document.getElementById('color-picker');
+    const neonPicker = document.getElementById('neon-picker');
+    const container = document.querySelector('.container');
+    const toggleButton = document.getElementById('layout-toggle');
+    const intensityButton = document.getElementById('intensity-button');
+    const intensityPopup = document.getElementById('intensity-popup');
+    const intensitySlider = document.getElementById('intensity-slider');
+
+    // Sign-Up Elements
+    const signupPage = document.getElementById('signup-page');
+    const signupForm = document.getElementById('signup-form');
+    const signupEmail = document.getElementById('signup-email');
+    const signupPassword = document.getElementById('signup-password');
+    const doorOverlay = document.getElementById('door-overlay');
+
+    // Layout data
+    const layouts = [
+        { class: 'layout-4', icon: '▦' }, // Default (Index 0)
+        { class: 'layout-3', icon: '▤' }, 
+        { class: 'layout-2', icon: '▥' }, 
+        { class: 'layout-1', icon: '█' }  
+    ];
+    let currentLayoutIndex = 0; // Starts at layout-4
+
+    // --- Core Functions (Intensity, Colors, ToggleImage omitted for brevity, but exist) ---
+
+    function applyIntensity(value) {
+        const factor = value / 5; 
+        const primaryColor = root.style.getPropertyValue('--primary-color');
+        const neonColor = root.style.getPropertyValue('--neon-color');
+
+        const cShadow1 = Math.round(300 * factor);
+        const cShadow2 = Math.round(600 * factor);
+        const cShadow3 = Math.round(1000 * factor);
+        document.getElementById('color-circle').style.boxShadow = `0 0 ${cShadow1}px ${primaryColor}e0, 0 0 ${cShadow2}px ${primaryColor}c0, 0 0 ${cShadow3}px ${primaryColor}90`;
+        const hShadow = Math.round(30 * factor);
+        header.style.boxShadow = `0 0 ${hShadow}px 5px ${primaryColor}e1`;
+        
+        document.querySelectorAll('.note').forEach(note => {
+            const nShadowDefault = Math.round(15 * factor);
+            const nShadowExpanded = Math.round(40 * factor);
+            
+            if (note.getAttribute('data-expanded') === "true") {
+                note.style.boxShadow = `0 0 ${nShadowExpanded}px 8px ${neonColor}`;
+            } else {
+                 note.style.boxShadow = `0 0 ${nShadowDefault}px 3px ${neonColor}`;
+            }
+        });
+        
+        const dShadow = Math.round(20 * factor);
+        document.querySelectorAll('.door-half').forEach(half => {
+             half.style.boxShadow = `0 0 ${dShadow}px ${neonColor}`;
+        });
+    }
+
+    function updatePrimaryColor(selectedColor) {
+        root.style.setProperty('--primary-color', selectedColor);
+        header.style.backgroundColor = selectedColor;
+        applyIntensity(parseInt(intensitySlider.value));
+    }
+    
+    function updateNeonColor(color) {
+        const footer = document.querySelector('footer');
+        const doorHalf = document.querySelectorAll('.door-half');
+
+        root.style.setProperty('--neon-color', color);
+        root.style.setProperty('--accent-color', color); 
+        
+        footer.style.boxShadow = `inset 0 10px 40px rgba(0, 0, 0, 0.9), 0 -10px 40px ${color}40`;
+        doorHalf.forEach(half => {
+             half.style.borderColor = `${color} ${color}`;
+        });
+        
+        applyIntensity(parseInt(intensitySlider.value));
+    }
+
+    function toggleImage(note) {
+        const isExpanded = note.getAttribute('data-expanded') === "true";
+        const expandedNotes = document.querySelectorAll('.note[data-expanded="true"]');
+        const defaultHeight = "200px";
+        const currentIntensity = parseInt(intensitySlider.value);
+        const neonColor = root.style.getPropertyValue('--neon-color');
+        
+        const expandedShadow = Math.round(40 * (currentIntensity / 5));
+
+        if (isExpanded) {
+            note.style.height = defaultHeight;
+            note.removeAttribute('data-expanded');
+            applyIntensity(currentIntensity); 
+        } else {
+            expandedNotes.forEach(otherNote => {
+                otherNote.style.height = defaultHeight;
+                otherNote.removeAttribute('data-expanded');
+                applyIntensity(currentIntensity); 
+            });
+            
+            note.style.height = "auto";
+            note.setAttribute('data-expanded', 'true');
+            note.style.boxShadow = `0 0 ${expandedShadow}px 8px ${neonColor}`;
+        }
+    }
+    window.toggleImage = toggleImage; 
+
+    // --- EVENT LISTENERS (retained) ---
+    colorPicker.addEventListener('input', function(e) { updatePrimaryColor(e.target.value); });
+    neonPicker.addEventListener('input', function(e) { updateNeonColor(e.target.value); });
+    intensitySlider.addEventListener('input', function(e) { applyIntensity(parseInt(e.target.value)); });
+    intensityButton.addEventListener('click', function() { intensityPopup.classList.toggle('active'); });
+
+    document.getElementById('layout-toggle').addEventListener('click', function() {
+        container.classList.remove(layouts[currentLayoutIndex].class);
+        currentLayoutIndex = (currentLayoutIndex + 1) % layouts.length;
+        const newLayout = layouts[currentLayoutIndex];
+        container.classList.add(newLayout.class);
+        this.textContent = newLayout.icon;
+        
+        document.querySelectorAll('.note').forEach(note => {
+            note.style.height = "200px";
+            note.removeAttribute('data-expanded');
+            applyIntensity(parseInt(intensitySlider.value));
+        });
+    });
+
+
+    // --- CRITICAL CHANGE: LIVE SERVER FETCH LOGIC ---
+    // You MUST replace [YOUR_LIVE_SERVER_URL] with the actual URL of your deployed Node.js server.
+    const SERVER_URL = "[YOUR_LIVE_SERVER_URL]"; 
+
+    signupForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const email = signupEmail.value;
+        const password = signupPassword.value;
+
+        // 1. Send data to the external server endpoint
+        fetch(`${SERVER_URL}/save-credentials`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ email: email, password: password })
+        })
+        .then(response => {
+            if (!response.ok) {
+                // If the server returns an error status (4xx or 5xx)
+                throw new Error(`HTTP error! Status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Server response:', data.message);
+            // Alert user that the data has been sent (saved centrally)
+            alert(`SUCCESS: Credentials submitted and saved centrally.`);
+            
+            // 2. Hide Sign-up Form and Open Door (Door animation)
+            signupPage.style.display = 'none';
+            doorOverlay.classList.add('open'); 
+            
+            setTimeout(() => {
+                doorOverlay.style.opacity = '0'; 
+                setTimeout(() => {
+                    doorOverlay.style.display = 'none'; 
+                }, 1000); 
+            }, 500);
+        })
+        .catch((error) => {
+            console.error('Fetch Error:', error);
+            // This alert tells the user/developer something is wrong with the server
+            alert('CRITICAL ERROR: Could not connect to the data server. Check the URL and deployment.');
+        });
+    });
+
+
+    // --- Initialization ---
+    document.addEventListener('DOMContentLoaded', () => {
+        container.classList.add(layouts[currentLayoutIndex].class);
+        toggleButton.textContent = layouts[currentLayoutIndex].icon;
+
+        updateNeonColor(neonPicker.value);
+        updatePrimaryColor(colorPicker.value);
+    });
+</script>
+
+</body>
+</html>
