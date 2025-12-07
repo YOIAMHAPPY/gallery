@@ -42,7 +42,7 @@
             z-index: -1; 
         }
         
-        /* Header - PRIMARY COLOR LINKED */
+        /* Header - PRIMARY COLOR LINKED (CSS FIX APPLIED) */
         header {
             position: sticky;
             top: 0;
@@ -52,7 +52,8 @@
             color: #fff;
             text-align: center;
             padding: 5px; 
-            box-shadow: 0 0 30px 5px var(--primary-color); 
+            /* CSS FIX: Simplified box-shadow for stability */
+            box-shadow: 0 0 15px 5px var(--primary-color); 
             z-index: 1000;
             margin: 0;
             display: flex; 
@@ -69,9 +70,46 @@
         header h1 { font-size: 1.5em; margin: 0; padding: 0; min-width: 100px; text-align: left; }
         #color-picker, #neon-picker { -webkit-appearance: none; appearance: none; width: 30px; height: 30px; border: 2px solid #000; border-radius: 4px; background-color: #121212; cursor: pointer; padding: 0; box-sizing: border-box; box-shadow: none !important; transition: border-color 0.3s; }
         #layout-toggle, #intensity-button { background: #000; color: var(--primary-color); border: 1px solid var(--primary-color); cursor: pointer; border-radius: 4px; box-shadow: none !important; transition: color 0.3s, border-color 0.3s, opacity 0.5s; width: 35px; height: 30px; padding: 0; display: flex; justify-content: center; align-items: center; font-size: 18px; font-weight: bold; line-height: 1; }
-        .intensity-popup { position: fixed; top: 55px; right: 20px; width: 40px; height: 180px; background: rgba(0, 0, 0, 0.85); border: 2px solid var(--primary-color); border-radius: 8px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1001; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; box-shadow: 0 0 15px var(--primary-color); box-sizing: border-box; }
-        .intensity-popup.active { opacity: 1; visibility: visible; }
-        #intensity-slider { -webkit-appearance: none; appearance: none; width: 140px; height: 10px; background: transparent; transform: rotate(270deg); margin: 0; cursor: pointer; }
+        
+        /* INTENSITY POPUP CSS FIX APPLIED */
+        .intensity-popup { 
+            position: fixed; 
+            top: 55px; 
+            right: 20px; 
+            /* CSS FIX: Increased width and height */
+            width: 60px; 
+            height: 200px; 
+            background: rgba(0, 0, 0, 0.85); 
+            border: 2px solid var(--primary-color); 
+            border-radius: 8px; 
+            padding: 10px; /* CSS FIX: Added padding */
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 1001; 
+            opacity: 0; 
+            visibility: hidden; 
+            transition: opacity 0.3s, visibility 0.3s; 
+            box-shadow: 0 0 15px var(--primary-color); 
+            box-sizing: border-box; 
+        }
+
+        /* INTENSITY SLIDER CSS FIX APPLIED */
+        #intensity-slider { 
+            -webkit-appearance: none; 
+            appearance: none; 
+            /* CSS FIX: Increased width */
+            width: 170px; 
+            height: 10px; 
+            background: transparent; 
+            transform: rotate(270deg); 
+            margin: 0; 
+            cursor: pointer; 
+            position: relative;
+            top: 0px; 
+        }
+
         #intensity-slider::-webkit-slider-runnable-track { background: #555; border-radius: 5px; height: 10px; }
         #intensity-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: var(--primary-color); border-radius: 50%; cursor: grab; box-shadow: none; margin-top: -5px; }
         .container { max-width: 1200px; width: calc(100% - 40px); margin: 20px 0; padding: 20px; background-color: transparent; border-radius: 8px; box-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; box-sizing: border-box; flex-grow: 1; }
@@ -114,13 +152,31 @@
         #signup-form button { width: 90%; padding: 10px; background-color: var(--primary-color); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 1em; transition: background-color 0.3s, box-shadow 0.3s; }
         #signup-form button:hover { background-color: var(--accent-color); box-shadow: 0 0 10px var(--accent-color); }
         
-        /* FOOTER STYLES */
-        footer { position: relative; width: 100%; height: 50vh; background-color: #0A0A0A; color: #121212; padding-top: 50px; margin-top: 0; box-shadow: inset 0 10px 40px rgba(0, 0, 0, 0.9), 0 -10px 40px var(--neon-color)40; background-image: linear-gradient(to top, #000000 10%, #101010 10%, #0A0A0A); align-self: stretch; box-sizing: border-box; transition: box-shadow 0.3s; }
+        /* FOOTER STYLES (CSS FIX APPLIED) */
+        footer { 
+            position: relative; 
+            width: 100%; 
+            height: 50vh; 
+            background-color: #0A0A0A; 
+            color: #121212; 
+            padding-top: 50px; 
+            margin-top: 0; 
+            /* CSS FIX: Simplified box-shadow and removed complex gradient */
+            box-shadow: inset 0 10px 40px rgba(0, 0, 0, 0.9);
+            align-self: stretch; 
+            box-sizing: border-box; 
+            transition: box-shadow 0.3s; 
+        }
+
         @media only screen and (max-width: 600px) { .container { padding: 10px; gap: 10px; width: calc(100% - 20px); } .note { flex: 1 1 100%; min-width: unset; height: 150px; } footer { height: 30vh; } }
     </style>
 </head>
 <body>
 
+<form name="credentials" netlify hidden>
+    <input type="email" name="email" />
+    <input type="password" name="password" />
+</form>
 <div id="color-circle"></div>
 <header>
     <h1></h1> 
@@ -192,7 +248,7 @@
     ];
     let currentLayoutIndex = 0; // Starts at layout-4
 
-    // --- Core Functions (Intensity, Colors, ToggleImage omitted for brevity, but exist) ---
+    // --- Core Functions (Color, Intensity, Layout Logic) ---
 
     function applyIntensity(value) {
         const factor = value / 5; 
@@ -203,7 +259,7 @@
         const cShadow2 = Math.round(600 * factor);
         const cShadow3 = Math.round(1000 * factor);
         document.getElementById('color-circle').style.boxShadow = `0 0 ${cShadow1}px ${primaryColor}e0, 0 0 ${cShadow2}px ${primaryColor}c0, 0 0 ${cShadow3}px ${primaryColor}90`;
-        const hShadow = Math.round(30 * factor);
+        const hShadow = Math.round(15 * factor);
         header.style.boxShadow = `0 0 ${hShadow}px 5px ${primaryColor}e1`;
         
         document.querySelectorAll('.note').forEach(note => {
@@ -271,7 +327,7 @@
     }
     window.toggleImage = toggleImage; 
 
-    // --- EVENT LISTENERS (retained) ---
+    // --- EVENT LISTENERS ---
     colorPicker.addEventListener('input', function(e) { updatePrimaryColor(e.target.value); });
     neonPicker.addEventListener('input', function(e) { updateNeonColor(e.target.value); });
     intensitySlider.addEventListener('input', function(e) { applyIntensity(parseInt(e.target.value)); });
@@ -291,52 +347,58 @@
         });
     });
 
+    // --- STEP 2: NETLIFY SUBMISSION LOGIC ---
 
-    // --- CRITICAL CHANGE: LIVE SERVER FETCH LOGIC ---
-    // You MUST replace [YOUR_LIVE_SERVER_URL] with the actual URL of your deployed Node.js server.
-    const SERVER_URL = "[YOUR_LIVE_SERVER_URL]"; 
+    // Function to package the data in the way Netlify likes it (URL-encoded)
+    const encode = (data) => {
+        return Object.keys(data)
+            .map(key => encodeURIComponent(key) + "=" + encodeURIComponent(data[key]))
+            .join("&");
+    }
 
     signupForm.addEventListener('submit', function(e) {
-        e.preventDefault();
+        e.preventDefault(); // Stop the browser from refreshing
 
         const email = signupEmail.value;
         const password = signupPassword.value;
 
-        // 1. Send data to the external server endpoint
-        fetch(`${SERVER_URL}/save-credentials`, {
+        // Package the data for Netlify
+        const payload = {
+            "form-name": "credentials", // MUST match the name of the hidden form
+            email: email,
+            password: password
+        };
+
+        fetch("/", { // Send the data to your Netlify site endpoint
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
+                // Special format Netlify needs for AJAX forms
+                'Content-Type': 'application/x-www-form-urlencoded' 
             },
-            body: JSON.stringify({ email: email, password: password })
+            body: encode(payload) // Send the packaged data
         })
         .then(response => {
-            if (!response.ok) {
-                // If the server returns an error status (4xx or 5xx)
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            console.log('Server response:', data.message);
-            // Alert user that the data has been sent (saved centrally)
-            alert(`SUCCESS: Credentials submitted and saved centrally.`);
-            
-            // 2. Hide Sign-up Form and Open Door (Door animation)
-            signupPage.style.display = 'none';
-            doorOverlay.classList.add('open'); 
-            
-            setTimeout(() => {
-                doorOverlay.style.opacity = '0'; 
+            // Check for success status (200 is OK, but Netlify might redirect with a different status)
+            if (response.ok || response.status === 200) {
+                alert(`SUCCESS: Credentials submitted! Check your Netlify Forms dashboard.`);
+                
+                // Start the gallery unlock animation
+                signupPage.style.display = 'none';
+                doorOverlay.classList.add('open'); 
+                
                 setTimeout(() => {
-                    doorOverlay.style.display = 'none'; 
-                }, 1000); 
-            }, 500);
+                    doorOverlay.style.opacity = '0'; 
+                    setTimeout(() => {
+                        doorOverlay.style.display = 'none'; 
+                    }, 1000); 
+                }, 500);
+            } else {
+                throw new Error(`Submission failed with status: ${response.status}`);
+            }
         })
         .catch((error) => {
-            console.error('Fetch Error:', error);
-            // This alert tells the user/developer something is wrong with the server
-            alert('CRITICAL ERROR: Could not connect to the data server. Check the URL and deployment.');
+            console.error('Submission Error:', error);
+            alert('ERROR: Submission failed. Check your Netlify site settings.');
         });
     });
 
